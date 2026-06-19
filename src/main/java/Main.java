@@ -102,13 +102,13 @@ public class Main {
 
                 boolean allFound = true;
                 boolean hasBuiltin = false;
-                for (List<String> args : pipelineArgs) {
-                    if (args.isEmpty()) {
+                for (List<String> cmdArgs : pipelineArgs) {
+                    if (cmdArgs.isEmpty()) {
                         allFound = false;
                         printErr("syntax error near unexpected token `|'", errFile);
                         break;
                     }
-                    String cmdName = args.get(0);
+                    String cmdName = cmdArgs.get(0);
                     if (isBuiltin(cmdName)) {
                         hasBuiltin = true;
                     } else if (getPath(cmdName, pathEnv) == null) {
@@ -272,7 +272,6 @@ public class Main {
                 }
             }
         }
-    }
 
     private static List<Job> jobsList = new ArrayList<>();
 
