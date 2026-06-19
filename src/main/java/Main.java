@@ -104,9 +104,16 @@ public class Main {
                     printErr("cd: " + pathStr + ": No such file or directory", errFile);
                 }
             } else if (cmd.equals("jobs")) {
-                for (Job job : jobsList) {
+                for (int j = 0; j < jobsList.size(); j++) {
+                    Job job = jobsList.get(j);
+                    char marker = ' ';
+                    if (j == jobsList.size() - 1) {
+                        marker = '+';
+                    } else if (j == jobsList.size() - 2) {
+                        marker = '-';
+                    }
                     String statusFormatted = String.format("%-24s", job.status);
-                    printOut("[" + job.id + "]+  " + statusFormatted + job.cmd, outFile);
+                    printOut("[" + job.id + "]" + marker + "  " + statusFormatted + job.cmd, outFile);
                 }
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
