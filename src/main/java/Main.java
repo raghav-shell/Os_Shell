@@ -32,7 +32,18 @@ public class Main {
                     }
                 }
             } else {
-                System.out.println(input + ": command not found");
+                String[] parts = input.split(" ");
+                String cmd = parts[0];
+                String foundPath = getPath(cmd, pathEnv);
+                if (foundPath != null) {
+                    parts[0] = foundPath;
+                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    pb.inheritIO();
+                    Process p = pb.start();
+                    p.waitFor();
+                } else {
+                    System.out.println(input + ": command not found");
+                }
             }
         }
     }
