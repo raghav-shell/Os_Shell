@@ -133,14 +133,14 @@ public class Main {
                 pipelineArgs.add(currentCmd);
 
                 boolean allFound = true;
-                for (List<String> args : pipelineArgs) {
-                    if (args.isEmpty()) {
+                for (List<String> cmdArgs : pipelineArgs) {
+                    if (cmdArgs.isEmpty()) {
                         allFound = false;
                         printErr("syntax error near unexpected token `|'", errFile);
                         break;
                     }
-                    if (getPath(args.get(0), pathEnv) == null) {
-                        printErr(args.get(0) + ": command not found", errFile);
+                    if (getPath(cmdArgs.get(0), pathEnv) == null) {
+                        printErr(cmdArgs.get(0) + ": command not found", errFile);
                         allFound = false;
                         break;
                     }
@@ -148,8 +148,8 @@ public class Main {
 
                 if (allFound) {
                     List<ProcessBuilder> builders = new ArrayList<>();
-                    for (List<String> args : pipelineArgs) {
-                        ProcessBuilder pb = new ProcessBuilder(args);
+                    for (List<String> cmdArgs : pipelineArgs) {
+                        ProcessBuilder pb = new ProcessBuilder(cmdArgs);
                         pb.directory(new File(System.getProperty("user.dir")));
                         builders.add(pb);
                     }
