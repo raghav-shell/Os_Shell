@@ -19,13 +19,20 @@ public class Main {
             if (parsedArgs.isEmpty()) continue;
 
             String outFile = null;
+            String errFile = null;
             for (int i = 0; i < parsedArgs.size(); i++) {
                 String arg = parsedArgs.get(i);
                 if (arg.equals(">") || arg.equals("1>")) {
                     if (i + 1 < parsedArgs.size()) {
                         outFile = parsedArgs.get(i + 1);
                         parsedArgs.subList(i, i + 2).clear();
-                        break;
+                        i--;
+                    }
+                } else if (arg.equals("2>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        errFile = parsedArgs.get(i + 1);
+                        parsedArgs.subList(i, i + 2).clear();
+                        i--;
                     }
                 }
             }
@@ -50,7 +57,7 @@ public class Main {
                 if (Files.isDirectory(path)) {
                     System.setProperty("user.dir", path.toString());
                 } else {
-                    System.out.println("cd: " + pathStr + ": No such file or directory"); // errors to terminal
+                    printErr("cd: " + pathStr + ": No such file or directory", errFile);
                 }
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
@@ -61,7 +68,7 @@ public class Main {
                     if (foundPath != null) {
                         printOut(typeCmd + " is " + foundPath, outFile);
                     } else {
-                        printOut(typeCmd + ": not found", outFile); // Wait, type outputs to stdout or stderr for not found? Bash outputs to stdout for not found `type`.
+                        printErr(typeCmd + ": not found", errFile);
                     }
                 }
             } else {
@@ -71,15 +78,19 @@ public class Main {
                     pb.directory(new File(System.getProperty("user.dir")));
                     if (outFile != null) {
                         pb.redirectOutput(Paths.get(System.getProperty("user.dir")).resolve(outFile).toFile());
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     } else {
-                        pb.inheritIO();
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
+                    if (errFile != null) {
+                        pb.redirectError(Paths.get(System.getProperty("user.dir")).resolve(errFile).toFile());
+                    } else {
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    }
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     Process p = pb.start();
                     p.waitFor();
                 } else {
-                    System.out.println(input + ": command not found");
+                    printErr(input + ": command not found", errFile);
                 }
             }
         }
@@ -94,6 +105,18 @@ public class Main {
             Files.writeString(outPath, text + "\n");
         } else {
             System.out.println(text);
+        }
+    }
+
+    private static void printErr(String text, String errFile) throws Exception {
+        if (errFile != null) {
+            Path errPath = Paths.get(System.getProperty("user.dir")).resolve(errFile);
+            if (errPath.getParent() != null) {
+                Files.createDirectories(errPath.getParent());
+            }
+            Files.writeString(errPath, text + "\n");
+        } else {
+            System.err.println(text); // Using stderr now just in case
         }
     }
 
