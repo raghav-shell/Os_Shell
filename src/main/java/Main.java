@@ -147,9 +147,16 @@ public class Main {
                     pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     Process p = pb.start();
                     if (inBackground) {
-                        System.out.println("[" + jobCounter + "] " + p.pid());
-                        jobsList.add(new Job(jobCounter, p, input));
-                        jobCounter++;
+                        int nextJobId = 1;
+                        if (!jobsList.isEmpty()) {
+                            for (Job j : jobsList) {
+                                if (j.id >= nextJobId) {
+                                    nextJobId = j.id + 1;
+                                }
+                            }
+                        }
+                        System.out.println("[" + nextJobId + "] " + p.pid());
+                        jobsList.add(new Job(nextJobId, p, input));
                     } else {
                         p.waitFor();
                     }
@@ -160,7 +167,6 @@ public class Main {
         }
     }
 
-    private static int jobCounter = 1;
     private static List<Job> jobsList = new ArrayList<>();
 
     static class Job {
