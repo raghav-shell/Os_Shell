@@ -11,7 +11,9 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         String pathEnv = System.getenv("PATH");
         while (true) {
+            reapJobs(false, null);
             System.out.print("$ ");
+            if (!scanner.hasNextLine()) break;
             String input = scanner.nextLine();
             if (input.isEmpty()) continue;
 
@@ -104,29 +106,7 @@ public class Main {
                     printErr("cd: " + pathStr + ": No such file or directory", errFile);
                 }
             } else if (cmd.equals("jobs")) {
-                int size = jobsList.size();
-                List<Job> toRemove = new ArrayList<>();
-                for (int j = 0; j < size; j++) {
-                    Job job = jobsList.get(j);
-                    char marker = ' ';
-                    if (j == size - 1) {
-                        marker = '+';
-                    } else if (j == size - 2) {
-                        marker = '-';
-                    }
-                    boolean alive = job.p.isAlive();
-                    String status = alive ? "Running" : "Done";
-                    String displayCmd = job.cmd;
-                    if (!alive) {
-                        displayCmd = displayCmd.replaceAll("\\s*&\\s*$", "");
-                    }
-                    String statusFormatted = String.format("%-24s", status);
-                    printOut("[" + job.id + "]" + marker + "  " + statusFormatted + displayCmd, outFile);
-                    if (!alive) {
-                        toRemove.add(job);
-                    }
-                }
-                jobsList.removeAll(toRemove);
+                reapJobs(true, outFile);
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
                 if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd") || typeCmd.equals("jobs")) {
@@ -193,6 +173,34 @@ public class Main {
             this.p = p;
             this.cmd = cmd;
         }
+    }
+
+    private static void reapJobs(boolean printAll, String outFile) throws Exception {
+        int size = jobsList.size();
+        List<Job> toRemove = new ArrayList<>();
+        for (int j = 0; j < size; j++) {
+            Job job = jobsList.get(j);
+            char marker = ' ';
+            if (j == size - 1) {
+                marker = '+';
+            } else if (j == size - 2) {
+                marker = '-';
+            }
+            boolean alive = job.p.isAlive();
+            String status = alive ? "Running" : "Done";
+            String displayCmd = job.cmd;
+            if (!alive) {
+                displayCmd = displayCmd.replaceAll("\\s*&\\s*$", "");
+            }
+            if (!alive || printAll) {
+                String statusFormatted = String.format("%-24s", status);
+                printOut("[" + job.id + "]" + marker + "  " + statusFormatted + displayCmd, outFile);
+            }
+            if (!alive) {
+                toRemove.add(job);
+            }
+        }
+        jobsList.removeAll(toRemove);
     }
 
     private static void printOut(String text, String outFile) throws Exception {
