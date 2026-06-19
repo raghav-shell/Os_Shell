@@ -18,15 +18,29 @@ public class Main {
             List<String> parsedArgs = parseInput(input);
             if (parsedArgs.isEmpty()) continue;
 
+            String outFile = null;
+            for (int i = 0; i < parsedArgs.size(); i++) {
+                String arg = parsedArgs.get(i);
+                if (arg.equals(">") || arg.equals("1>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        outFile = parsedArgs.get(i + 1);
+                        parsedArgs.subList(i, i + 2).clear();
+                        break;
+                    }
+                }
+            }
+
+            if (parsedArgs.isEmpty()) continue;
             String cmd = parsedArgs.get(0);
 
             if (cmd.equals("exit")) {
                 int code = parsedArgs.size() > 1 ? Integer.parseInt(parsedArgs.get(1)) : 0;
                 System.exit(code);
             } else if (cmd.equals("echo")) {
-                System.out.println(String.join(" ", parsedArgs.subList(1, parsedArgs.size())));
+                String out = String.join(" ", parsedArgs.subList(1, parsedArgs.size()));
+                printOut(out, outFile);
             } else if (cmd.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                printOut(System.getProperty("user.dir"), outFile);
             } else if (cmd.equals("cd")) {
                 String pathStr = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
                 if (pathStr.startsWith("~")) {
@@ -36,18 +50,18 @@ public class Main {
                 if (Files.isDirectory(path)) {
                     System.setProperty("user.dir", path.toString());
                 } else {
-                    System.out.println("cd: " + pathStr + ": No such file or directory");
+                    System.out.println("cd: " + pathStr + ": No such file or directory"); // errors to terminal
                 }
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
                 if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd")) {
-                    System.out.println(typeCmd + " is a shell builtin");
+                    printOut(typeCmd + " is a shell builtin", outFile);
                 } else {
                     String foundPath = getPath(typeCmd, pathEnv);
                     if (foundPath != null) {
-                        System.out.println(typeCmd + " is " + foundPath);
+                        printOut(typeCmd + " is " + foundPath, outFile);
                     } else {
-                        System.out.println(typeCmd + ": not found");
+                        printOut(typeCmd + ": not found", outFile); // Wait, type outputs to stdout or stderr for not found? Bash outputs to stdout for not found `type`.
                     }
                 }
             } else {
@@ -55,13 +69,31 @@ public class Main {
                 if (foundPath != null) {
                     ProcessBuilder pb = new ProcessBuilder(parsedArgs);
                     pb.directory(new File(System.getProperty("user.dir")));
-                    pb.inheritIO();
+                    if (outFile != null) {
+                        pb.redirectOutput(Paths.get(System.getProperty("user.dir")).resolve(outFile).toFile());
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    } else {
+                        pb.inheritIO();
+                    }
                     Process p = pb.start();
                     p.waitFor();
                 } else {
                     System.out.println(input + ": command not found");
                 }
             }
+        }
+    }
+
+    private static void printOut(String text, String outFile) throws Exception {
+        if (outFile != null) {
+            Path outPath = Paths.get(System.getProperty("user.dir")).resolve(outFile);
+            if (outPath.getParent() != null) {
+                Files.createDirectories(outPath.getParent());
+            }
+            Files.writeString(outPath, text + "\n");
+        } else {
+            System.out.println(text);
         }
     }
 
