@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.io.File;
 import java.nio.file.Files;
@@ -11,18 +13,22 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
-            if (input.equals("exit")) {
-                System.exit(0);
-            } else if (input.startsWith("exit ")) {
-                System.exit(Integer.parseInt(input.substring(5).trim()));
-            } else if (input.equals("echo")) {
-                System.out.println();
-            } else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
-            } else if (input.equals("pwd")) {
+            if (input.isEmpty()) continue;
+
+            List<String> parsedArgs = parseInput(input);
+            if (parsedArgs.isEmpty()) continue;
+
+            String cmd = parsedArgs.get(0);
+
+            if (cmd.equals("exit")) {
+                int code = parsedArgs.size() > 1 ? Integer.parseInt(parsedArgs.get(1)) : 0;
+                System.exit(code);
+            } else if (cmd.equals("echo")) {
+                System.out.println(String.join(" ", parsedArgs.subList(1, parsedArgs.size())));
+            } else if (cmd.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
-            } else if (input.startsWith("cd ")) {
-                String pathStr = input.substring(3).trim();
+            } else if (cmd.equals("cd")) {
+                String pathStr = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
                 if (pathStr.startsWith("~")) {
                     pathStr = pathStr.replaceFirst("^~", System.getenv("HOME"));
                 }
@@ -32,24 +38,22 @@ public class Main {
                 } else {
                     System.out.println("cd: " + pathStr + ": No such file or directory");
                 }
-            } else if (input.startsWith("type ")) {
-                String cmd = input.substring(5).trim();
-                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type") || cmd.equals("pwd") || cmd.equals("cd")) {
-                    System.out.println(cmd + " is a shell builtin");
+            } else if (cmd.equals("type")) {
+                String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
+                if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd")) {
+                    System.out.println(typeCmd + " is a shell builtin");
                 } else {
-                    String foundPath = getPath(cmd, pathEnv);
+                    String foundPath = getPath(typeCmd, pathEnv);
                     if (foundPath != null) {
-                        System.out.println(cmd + " is " + foundPath);
+                        System.out.println(typeCmd + " is " + foundPath);
                     } else {
-                        System.out.println(cmd + ": not found");
+                        System.out.println(typeCmd + ": not found");
                     }
                 }
             } else {
-                String[] parts = input.split(" ");
-                String cmd = parts[0];
                 String foundPath = getPath(cmd, pathEnv);
                 if (foundPath != null) {
-                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    ProcessBuilder pb = new ProcessBuilder(parsedArgs);
                     pb.directory(new File(System.getProperty("user.dir")));
                     pb.inheritIO();
                     Process p = pb.start();
@@ -59,6 +63,35 @@ public class Main {
                 }
             }
         }
+    }
+
+    private static List<String> parseInput(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder currentArg = new StringBuilder();
+        boolean inSingleQuote = false;
+        boolean hasChars = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuote = !inSingleQuote;
+                hasChars = true;
+            } else if (c == ' ' && !inSingleQuote) {
+                if (hasChars) {
+                    args.add(currentArg.toString());
+                    currentArg.setLength(0);
+                    hasChars = false;
+                }
+            } else {
+                currentArg.append(c);
+                hasChars = true;
+            }
+        }
+        if (hasChars) {
+            args.add(currentArg.toString());
+        }
+        return args;
     }
 
     private static String getPath(String cmd, String pathEnv) {
