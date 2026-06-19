@@ -23,9 +23,9 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (input.startsWith("cd ")) {
                 String pathStr = input.substring(3).trim();
-                Path path = Paths.get(pathStr);
+                Path path = Paths.get(System.getProperty("user.dir")).resolve(pathStr).normalize();
                 if (Files.isDirectory(path)) {
-                    System.setProperty("user.dir", path.toAbsolutePath().normalize().toString());
+                    System.setProperty("user.dir", path.toString());
                 } else {
                     System.out.println("cd: " + pathStr + ": No such file or directory");
                 }
