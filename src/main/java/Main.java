@@ -20,11 +20,20 @@ public class Main {
 
             String outFile = null;
             String errFile = null;
+            boolean outAppend = false;
             for (int i = 0; i < parsedArgs.size(); i++) {
                 String arg = parsedArgs.get(i);
                 if (arg.equals(">") || arg.equals("1>")) {
                     if (i + 1 < parsedArgs.size()) {
                         outFile = parsedArgs.get(i + 1);
+                        outAppend = false;
+                        parsedArgs.subList(i, i + 2).clear();
+                        i--;
+                    }
+                } else if (arg.equals(">>") || arg.equals("1>>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        outFile = parsedArgs.get(i + 1);
+                        outAppend = true;
                         parsedArgs.subList(i, i + 2).clear();
                         i--;
                     }
@@ -42,7 +51,11 @@ public class Main {
             if (outFile != null) {
                 Path outPath = Paths.get(System.getProperty("user.dir")).resolve(outFile);
                 if (outPath.getParent() != null) Files.createDirectories(outPath.getParent());
-                Files.writeString(outPath, "");
+                if (!outAppend) {
+                    Files.writeString(outPath, "");
+                } else if (!Files.exists(outPath)) {
+                    Files.writeString(outPath, "");
+                }
             }
             if (errFile != null) {
                 Path errPath = Paths.get(System.getProperty("user.dir")).resolve(errFile);
@@ -89,7 +102,12 @@ public class Main {
                     ProcessBuilder pb = new ProcessBuilder(parsedArgs);
                     pb.directory(new File(System.getProperty("user.dir")));
                     if (outFile != null) {
-                        pb.redirectOutput(Paths.get(System.getProperty("user.dir")).resolve(outFile).toFile());
+                        File outF = Paths.get(System.getProperty("user.dir")).resolve(outFile).toFile();
+                        if (outAppend) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outF));
+                        } else {
+                            pb.redirectOutput(outF);
+                        }
                     } else {
                         pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
