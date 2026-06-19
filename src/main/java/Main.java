@@ -23,6 +23,9 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (input.startsWith("cd ")) {
                 String pathStr = input.substring(3).trim();
+                if (pathStr.startsWith("~")) {
+                    pathStr = pathStr.replaceFirst("^~", System.getenv("HOME"));
+                }
                 Path path = Paths.get(System.getProperty("user.dir")).resolve(pathStr).normalize();
                 if (Files.isDirectory(path)) {
                     System.setProperty("user.dir", path.toString());
