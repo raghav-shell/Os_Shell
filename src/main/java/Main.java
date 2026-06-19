@@ -75,11 +75,34 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
-                if (i + 1 < input.length()) {
-                    currentArg.append(input.charAt(i + 1));
+            if (c == '\\') {
+                if (inSingleQuote) {
+                    currentArg.append(c);
                     hasChars = true;
-                    i++;
+                } else if (inDoubleQuote) {
+                    if (i + 1 < input.length()) {
+                        char nextChar = input.charAt(i + 1);
+                        if (nextChar == '"' || nextChar == '\\' || nextChar == '$' || nextChar == '`' || nextChar == '\n') {
+                            currentArg.append(nextChar);
+                            hasChars = true;
+                            i++;
+                        } else {
+                            currentArg.append(c);
+                            hasChars = true;
+                        }
+                    } else {
+                        currentArg.append(c);
+                        hasChars = true;
+                    }
+                } else {
+                    if (i + 1 < input.length()) {
+                        currentArg.append(input.charAt(i + 1));
+                        hasChars = true;
+                        i++;
+                    } else {
+                        currentArg.append(c);
+                        hasChars = true;
+                    }
                 }
             } else if (c == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
