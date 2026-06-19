@@ -55,6 +55,12 @@ public class Main {
                 }
             }
 
+            boolean inBackground = false;
+            if (!parsedArgs.isEmpty() && parsedArgs.get(parsedArgs.size() - 1).equals("&")) {
+                inBackground = true;
+                parsedArgs.remove(parsedArgs.size() - 1);
+            }
+
             if (parsedArgs.isEmpty()) continue;
 
             if (outFile != null) {
@@ -138,13 +144,20 @@ public class Main {
                     }
                     pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     Process p = pb.start();
-                    p.waitFor();
+                    if (inBackground) {
+                        System.out.println("[" + jobCounter + "] " + p.pid());
+                        jobCounter++;
+                    } else {
+                        p.waitFor();
+                    }
                 } else {
                     printErr(input + ": command not found", errFile);
                 }
             }
         }
     }
+
+    private static int jobCounter = 1;
 
     private static void printOut(String text, String outFile) throws Exception {
         if (outFile != null) {
