@@ -104,17 +104,29 @@ public class Main {
                     printErr("cd: " + pathStr + ": No such file or directory", errFile);
                 }
             } else if (cmd.equals("jobs")) {
-                for (int j = 0; j < jobsList.size(); j++) {
+                int size = jobsList.size();
+                List<Job> toRemove = new ArrayList<>();
+                for (int j = 0; j < size; j++) {
                     Job job = jobsList.get(j);
                     char marker = ' ';
-                    if (j == jobsList.size() - 1) {
+                    if (j == size - 1) {
                         marker = '+';
-                    } else if (j == jobsList.size() - 2) {
+                    } else if (j == size - 2) {
                         marker = '-';
                     }
-                    String statusFormatted = String.format("%-24s", job.status);
-                    printOut("[" + job.id + "]" + marker + "  " + statusFormatted + job.cmd, outFile);
+                    boolean alive = job.p.isAlive();
+                    String status = alive ? "Running" : "Done";
+                    String displayCmd = job.cmd;
+                    if (!alive) {
+                        displayCmd = displayCmd.replaceAll("\\s*&\\s*$", "");
+                    }
+                    String statusFormatted = String.format("%-24s", status);
+                    printOut("[" + job.id + "]" + marker + "  " + statusFormatted + displayCmd, outFile);
+                    if (!alive) {
+                        toRemove.add(job);
+                    }
                 }
+                jobsList.removeAll(toRemove);
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
                 if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd") || typeCmd.equals("jobs")) {
@@ -156,7 +168,7 @@ public class Main {
                     Process p = pb.start();
                     if (inBackground) {
                         System.out.println("[" + jobCounter + "] " + p.pid());
-                        jobsList.add(new Job(jobCounter, p.pid(), input, "Running"));
+                        jobsList.add(new Job(jobCounter, p, input));
                         jobCounter++;
                     } else {
                         p.waitFor();
@@ -173,15 +185,13 @@ public class Main {
 
     static class Job {
         int id;
-        long pid;
+        Process p;
         String cmd;
-        String status;
 
-        public Job(int id, long pid, String cmd, String status) {
+        public Job(int id, Process p, String cmd) {
             this.id = id;
-            this.pid = pid;
+            this.p = p;
             this.cmd = cmd;
-            this.status = status;
         }
     }
 
