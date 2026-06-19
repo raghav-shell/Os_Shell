@@ -21,6 +21,7 @@ public class Main {
             String outFile = null;
             String errFile = null;
             boolean outAppend = false;
+            boolean errAppend = false;
             for (int i = 0; i < parsedArgs.size(); i++) {
                 String arg = parsedArgs.get(i);
                 if (arg.equals(">") || arg.equals("1>")) {
@@ -40,6 +41,14 @@ public class Main {
                 } else if (arg.equals("2>")) {
                     if (i + 1 < parsedArgs.size()) {
                         errFile = parsedArgs.get(i + 1);
+                        errAppend = false;
+                        parsedArgs.subList(i, i + 2).clear();
+                        i--;
+                    }
+                } else if (arg.equals("2>>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        errFile = parsedArgs.get(i + 1);
+                        errAppend = true;
                         parsedArgs.subList(i, i + 2).clear();
                         i--;
                     }
@@ -60,7 +69,11 @@ public class Main {
             if (errFile != null) {
                 Path errPath = Paths.get(System.getProperty("user.dir")).resolve(errFile);
                 if (errPath.getParent() != null) Files.createDirectories(errPath.getParent());
-                Files.writeString(errPath, "");
+                if (!errAppend) {
+                    Files.writeString(errPath, "");
+                } else if (!Files.exists(errPath)) {
+                    Files.writeString(errPath, "");
+                }
             }
 
             String cmd = parsedArgs.get(0);
@@ -112,7 +125,12 @@ public class Main {
                         pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
                     if (errFile != null) {
-                        pb.redirectError(Paths.get(System.getProperty("user.dir")).resolve(errFile).toFile());
+                        File errF = Paths.get(System.getProperty("user.dir")).resolve(errFile).toFile();
+                        if (errAppend) {
+                            pb.redirectError(ProcessBuilder.Redirect.appendTo(errF));
+                        } else {
+                            pb.redirectError(errF);
+                        }
                     } else {
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
