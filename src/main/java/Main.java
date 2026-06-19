@@ -104,7 +104,10 @@ public class Main {
                     printErr("cd: " + pathStr + ": No such file or directory", errFile);
                 }
             } else if (cmd.equals("jobs")) {
-                // Empty implementation
+                for (Job job : jobsList) {
+                    String statusFormatted = String.format("%-24s", job.status);
+                    printOut("[" + job.id + "]+  " + statusFormatted + job.cmd, outFile);
+                }
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
                 if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd") || typeCmd.equals("jobs")) {
@@ -146,6 +149,7 @@ public class Main {
                     Process p = pb.start();
                     if (inBackground) {
                         System.out.println("[" + jobCounter + "] " + p.pid());
+                        jobsList.add(new Job(jobCounter, p.pid(), input, "Running"));
                         jobCounter++;
                     } else {
                         p.waitFor();
@@ -158,6 +162,21 @@ public class Main {
     }
 
     private static int jobCounter = 1;
+    private static List<Job> jobsList = new ArrayList<>();
+
+    static class Job {
+        int id;
+        long pid;
+        String cmd;
+        String status;
+
+        public Job(int id, long pid, String cmd, String status) {
+            this.id = id;
+            this.pid = pid;
+            this.cmd = cmd;
+            this.status = status;
+        }
+    }
 
     private static void printOut(String text, String outFile) throws Exception {
         if (outFile != null) {
