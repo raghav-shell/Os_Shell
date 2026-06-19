@@ -36,7 +36,6 @@ public class Main {
                 String cmd = parts[0];
                 String foundPath = getPath(cmd, pathEnv);
                 if (foundPath != null) {
-                    parts[0] = foundPath;
                     ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.inheritIO();
                     Process p = pb.start();
