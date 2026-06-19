@@ -38,6 +38,18 @@ public class Main {
             }
 
             if (parsedArgs.isEmpty()) continue;
+
+            if (outFile != null) {
+                Path outPath = Paths.get(System.getProperty("user.dir")).resolve(outFile);
+                if (outPath.getParent() != null) Files.createDirectories(outPath.getParent());
+                Files.writeString(outPath, "");
+            }
+            if (errFile != null) {
+                Path errPath = Paths.get(System.getProperty("user.dir")).resolve(errFile);
+                if (errPath.getParent() != null) Files.createDirectories(errPath.getParent());
+                Files.writeString(errPath, "");
+            }
+
             String cmd = parsedArgs.get(0);
 
             if (cmd.equals("exit")) {
@@ -99,10 +111,7 @@ public class Main {
     private static void printOut(String text, String outFile) throws Exception {
         if (outFile != null) {
             Path outPath = Paths.get(System.getProperty("user.dir")).resolve(outFile);
-            if (outPath.getParent() != null) {
-                Files.createDirectories(outPath.getParent());
-            }
-            Files.writeString(outPath, text + "\n");
+            Files.writeString(outPath, text + "\n", java.nio.file.StandardOpenOption.APPEND);
         } else {
             System.out.println(text);
         }
@@ -111,12 +120,9 @@ public class Main {
     private static void printErr(String text, String errFile) throws Exception {
         if (errFile != null) {
             Path errPath = Paths.get(System.getProperty("user.dir")).resolve(errFile);
-            if (errPath.getParent() != null) {
-                Files.createDirectories(errPath.getParent());
-            }
-            Files.writeString(errPath, text + "\n");
+            Files.writeString(errPath, text + "\n", java.nio.file.StandardOpenOption.APPEND);
         } else {
-            System.err.println(text); // Using stderr now just in case
+            System.err.println(text);
         }
     }
 
