@@ -120,48 +120,106 @@ public class Main {
                     }
                 }
             } else {
-                String foundPath = getPath(cmd, pathEnv);
-                if (foundPath != null) {
-                    ProcessBuilder pb = new ProcessBuilder(parsedArgs);
-                    pb.directory(new File(System.getProperty("user.dir")));
+                List<List<String>> pipelineArgs = new ArrayList<>();
+                List<String> currentCmd = new ArrayList<>();
+                for (String arg : parsedArgs) {
+                    if (arg.equals("|")) {
+                        pipelineArgs.add(currentCmd);
+                        currentCmd = new ArrayList<>();
+                    } else {
+                        currentCmd.add(arg);
+                    }
+                }
+                pipelineArgs.add(currentCmd);
+
+                boolean allFound = true;
+                for (List<String> args : pipelineArgs) {
+                    if (args.isEmpty()) {
+                        allFound = false;
+                        printErr("syntax error near unexpected token `|'", errFile);
+                        break;
+                    }
+                    if (getPath(args.get(0), pathEnv) == null) {
+                        printErr(args.get(0) + ": command not found", errFile);
+                        allFound = false;
+                        break;
+                    }
+                }
+
+                if (allFound) {
+                    List<ProcessBuilder> builders = new ArrayList<>();
+                    for (List<String> args : pipelineArgs) {
+                        ProcessBuilder pb = new ProcessBuilder(args);
+                        pb.directory(new File(System.getProperty("user.dir")));
+                        builders.add(pb);
+                    }
+
+                    builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+
+                    for (int i = 0; i < builders.size() - 1; i++) {
+                        builders.get(i).redirectError(ProcessBuilder.Redirect.INHERIT);
+                    }
+
+                    ProcessBuilder lastPb = builders.get(builders.size() - 1);
+
                     if (outFile != null) {
                         File outF = Paths.get(System.getProperty("user.dir")).resolve(outFile).toFile();
                         if (outAppend) {
-                            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outF));
+                            lastPb.redirectOutput(ProcessBuilder.Redirect.appendTo(outF));
                         } else {
-                            pb.redirectOutput(outF);
+                            lastPb.redirectOutput(outF);
                         }
                     } else {
-                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        lastPb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
+
                     if (errFile != null) {
                         File errF = Paths.get(System.getProperty("user.dir")).resolve(errFile).toFile();
                         if (errAppend) {
-                            pb.redirectError(ProcessBuilder.Redirect.appendTo(errF));
+                            lastPb.redirectError(ProcessBuilder.Redirect.appendTo(errF));
                         } else {
-                            pb.redirectError(errF);
+                            lastPb.redirectError(errF);
                         }
                     } else {
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        lastPb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
-                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                    Process p = pb.start();
-                    if (inBackground) {
-                        int nextJobId = 1;
-                        if (!jobsList.isEmpty()) {
-                            for (Job j : jobsList) {
-                                if (j.id >= nextJobId) {
-                                    nextJobId = j.id + 1;
+
+                    if (builders.size() == 1) {
+                        Process p = builders.get(0).start();
+                        if (inBackground) {
+                            int nextJobId = 1;
+                            if (!jobsList.isEmpty()) {
+                                for (Job j : jobsList) {
+                                    if (j.id >= nextJobId) {
+                                        nextJobId = j.id + 1;
+                                    }
                                 }
                             }
+                            System.out.println("[" + nextJobId + "] " + p.pid());
+                            jobsList.add(new Job(nextJobId, p, input));
+                        } else {
+                            p.waitFor();
                         }
-                        System.out.println("[" + nextJobId + "] " + p.pid());
-                        jobsList.add(new Job(nextJobId, p, input));
                     } else {
-                        p.waitFor();
+                        List<Process> processes = ProcessBuilder.startPipeline(builders);
+                        Process lastProcess = processes.get(processes.size() - 1);
+                        if (inBackground) {
+                            int nextJobId = 1;
+                            if (!jobsList.isEmpty()) {
+                                for (Job j : jobsList) {
+                                    if (j.id >= nextJobId) {
+                                        nextJobId = j.id + 1;
+                                    }
+                                }
+                            }
+                            System.out.println("[" + nextJobId + "] " + lastProcess.pid());
+                            jobsList.add(new Job(nextJobId, lastProcess, input));
+                        } else {
+                            for (Process p : processes) {
+                                p.waitFor();
+                            }
+                        }
                     }
-                } else {
-                    printErr(input + ": command not found", errFile);
                 }
             }
         }
