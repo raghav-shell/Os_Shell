@@ -14,6 +14,13 @@ public class Main {
                 System.out.println();
             } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
+            } else if (input.startsWith("type ")) {
+                String cmd = input.substring(5).trim();
+                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")) {
+                    System.out.println(cmd + " is a shell builtin");
+                } else {
+                    System.out.println(cmd + ": not found");
+                }
             } else {
                 System.out.println(input + ": command not found");
             }
