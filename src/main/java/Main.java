@@ -97,9 +97,11 @@ public class Main {
                 } else {
                     printErr("cd: " + pathStr + ": No such file or directory", errFile);
                 }
+            } else if (cmd.equals("jobs")) {
+                // Empty implementation
             } else if (cmd.equals("type")) {
                 String typeCmd = parsedArgs.size() > 1 ? parsedArgs.get(1) : "";
-                if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd")) {
+                if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd") || typeCmd.equals("jobs")) {
                     printOut(typeCmd + " is a shell builtin", outFile);
                 } else {
                     String foundPath = getPath(typeCmd, pathEnv);
