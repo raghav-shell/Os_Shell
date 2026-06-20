@@ -1,34 +1,38 @@
-[![progress-banner](https://backend.codecrafters.io/progress/shell/cca6f2e1-4886-4682-baa4-7a8ba27e81bc)](https://app.codecrafters.io/users/raghav-shell?r=2qF)
+# Java POSIX-Compliant Shell
 
-This is a starting point for Java solutions to the
-["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
+This project is a custom POSIX-compliant shell implemented in Java. It is capable of interpreting shell commands, running external programs, and executing a variety of builtin commands. It supports advanced shell features such as I/O redirection, background jobs, piping, and robust quote/escape sequence parsing.
 
-In this challenge, you'll build your own POSIX compliant shell that's capable of
-interpreting shell commands, running external programs and builtin commands like
-cd, pwd, echo and more. Along the way, you'll learn about shell command parsing,
-REPLs, builtin commands, and more.
+## Features
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+- **Builtin Commands**: 
+  - `cd` - Change the current working directory.
+  - `pwd` - Print the current working directory.
+  - `echo` - Print arguments to the standard output.
+  - `exit` - Exit the shell with a given status code.
+  - `type` - Indicate how a command name is interpreted.
+  - `jobs` - List active and recently finished background jobs.
+- **External Program Execution**: Resolves and executes external commands found in the system's `PATH`.
+- **I/O Redirection**: Supports redirecting standard output and standard error:
+  - `>` or `1>`: Redirect standard output (overwrite).
+  - `>>` or `1>>`: Redirect standard output (append).
+  - `2>`: Redirect standard error (overwrite).
+  - `2>>`: Redirect standard error (append).
+- **Pipelines (`|`)**: Allows chaining multiple commands together, passing the standard output of one command as the standard input to the next. Smoothly handles pipelines containing both external commands and shell builtins.
+- **Background Jobs (`&`)**: Allows executing commands in the background without blocking the shell. The `jobs` builtin can be used to monitor the status of these background processes.
+- **Advanced Parsing**: Supports single quotes (`'`), double quotes (`"`), and backslash escaping (`\`) for complex command-line arguments.
 
-# Passing the first stage
+## Running the Shell
 
-The entry point for your `shell` implementation is in `src/main/java/Main.java`.
-Study and uncomment the relevant code, then run the command below to execute the
-tests on our servers:
+To run the shell locally, ensure you have Java and Maven installed.
 
-```sh
-codecrafters submit
+You can use the provided script to build and run the shell:
+
+```bash
+./your_program.sh
 ```
 
-Time to move on to the next stage!
+Alternatively, you can compile and run it directly using Maven.
 
-# Stage 2 & beyond
+## Background
 
-Note: This section is for stages 2 and beyond.
-
-1. Ensure you have `mvn` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main/java/Main.java`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+This project was built as a solution to the ["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview) on CodeCrafters.
